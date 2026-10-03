@@ -28,21 +28,33 @@ const CLIP = { RU: 62, TR: 45, KZ: 62 };
 const topo = JSON.parse(readFileSync(require.resolve("world-atlas/countries-50m.json"), "utf8"));
 const fc = topojson.feature(topo, topo.objects.countries);
 
-function clipRing(ring, lonMax) {
-  // Sutherland–Hodgman gegen die Kante x <= lonMax
+// Westgrenze für alle beschnittenen Länder: Teile jenseits der Datumsgrenze (Tschukotka bei -170°) entfernen.
+const LON_MIN = -30;
+
+function clipHalfPlane(ring, x, keepLeft) {
+  // Sutherland–Hodgman gegen die Kante x (keepLeft: Punkte mit Länge <= x bleiben, sonst >= x)
+  const inside = (p) => (keepLeft ? p[0] <= x : p[0] >= x);
   const out = [];
   for (let i = 0; i < ring.length; i++) {
     const cur = ring[i];
     const prev = ring[(i - 1 + ring.length) % ring.length];
-    const curIn = cur[0] <= lonMax;
-    const prevIn = prev[0] <= lonMax;
+    const curIn = inside(cur), prevIn = inside(prev);
     if (curIn) {
-      if (!prevIn) out.push(intersect(prev, cur, lonMax));
+      if (!prevIn) out.push(intersect(prev, cur, x));
       out.push(cur);
     } else if (prevIn) {
-      out.push(intersect(prev, cur, lonMax));
+      out.push(intersect(prev, cur, x));
     }
   }
+  return out;
+}
+function clipRing(ring, lonMax) {
+  // Punkte jenseits der Datumsgrenze (Tschukotka, -180..-169) vorab entfernen; der Ring schließt dann
+  // entlang des 180. Längengrads und wird anschließend bei lonMax beschnitten. Ein geometrischer Schnitt
+  // bei LON_MIN würde Brückenkanten quer über die Karte erzeugen.
+  const east = ring.filter((p) => p[0] >= LON_MIN);
+  if (east.length < 3) return null;
+  let out = clipHalfPlane(east, lonMax, true);
   if (out.length >= 3) {
     const f = out[0], l = out[out.length - 1];
     if (f[0] !== l[0] || f[1] !== l[1]) out.push([f[0], f[1]]);

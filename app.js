@@ -231,11 +231,15 @@
 
   // ---------- Karte ----------
   const map = L.map("map", { zoomSnap: 0.5, minZoom: 3, maxZoom: 9 }).setView([52, 14], 4);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
     opacity: 0.6,
     errorTileUrl: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
   }).addTo(map);
+  // Ohne Netz (oder bei gesperrten Bild-Hosts) die Kachelebene entfernen statt leere Kacheln zu zeigen.
+  let tileOk = 0, tileErr = 0;
+  tiles.on("tileload", () => { tileOk++; });
+  tiles.on("tileerror", () => { tileErr++; if (!tileOk && tileErr >= 4 && map.hasLayer(tiles)) map.removeLayer(tiles); });
 
   function baseColor(iso) {
     const d = D.countries[iso];
