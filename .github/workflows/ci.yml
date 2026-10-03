@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Datensatz und Routing prüfen
+        run: npm run check
+      - name: Geodaten und Einzeldateien neu bauen
+        run: npm run build
+      - name: Generierte Dateien müssen eingecheckt und aktuell sein
+        run: git diff --exit-code -- data/countries.js dist/
+      - name: Chromium für Playwright installieren
+        run: npx playwright install --with-deps chromium
+      - name: Browser-Test
+        run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: dist/screenshot-*.png
+          if-no-files-found: ignore

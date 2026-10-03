@@ -715,6 +715,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .country .name { font-weight: 600; }
   .country ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
   .country .sources a { font-size: 12px; color: var(--muted); margin-right: 8px; }
+  .variants { margin: 6px 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .variants label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+  .variants input { margin-top: 3px; flex: none; }
+  .variants label > span { min-width: 0; }
+  .variants b { font-weight: 600; }
+  .loco { border-left: 4px solid var(--line); padding: 4px 10px; margin-bottom: 6px; }
+  .loco.tier0 { border-left-color: var(--start); }
+  .loco.tier1 { border-left-color: #e8b13a; }
+  .loco.tier2 { border-left-color: var(--line); opacity: .75; }
+  .loco .name { font-weight: 600; }
+  .loco .tag { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 4px; }
+  .loco .miss { font-size: 13px; color: var(--muted); }
+  .linkfield { width: 100%; margin-top: 6px; font: inherit; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); }
   .legend { background: var(--panel); color: var(--text); padding: 8px 10px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 13px; max-width: 220px; }
   .legend select { font: inherit; width: 100%; margin-bottom: 6px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px; }
   .legend .item { display: flex; gap: 6px; align-items: center; margin: 2px 0; }
@@ -739,7 +752,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
     <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
       <button id="btnReset">Zurücksetzen</button>
+      <button id="btnLink">Link kopieren</button>
     </div>
+    <input id="linkField" class="linkfield" type="text" readonly hidden aria-label="Link zum aktuellen Korridor">
     <label class="toggle"><input type="checkbox" id="chkManual"> Nur manuell wählen (jeder Klick schaltet ein Land um, keine Routenvorschläge)</label>
     <label class="toggle"><input type="checkbox" id="chkSpecial"> Zugfähren, ruhende und nicht durchgehende Grenzübergänge im Routing zulassen</label>
 
@@ -752,7 +767,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div id="resultSection" hidden>
       <h2>Was die Lok können muss</h2>
       <div id="result"></div>
+      <h2>Passende Lokomotiven</h2>
+      <div id="locos"></div>
       <h2>Länder im Korridor</h2>
+      <p class="hint">Netzvarianten (z. B. Betuweroute, Hochgeschwindigkeitsnetz) lassen sich je Land zu- oder abwählen; die Auswertung oben rechnet damit.</p>
       <div id="countries"></div>
     </div>
   </aside>
@@ -826,6 +844,10 @@ window.RAIL_DATA = {
       sources: ["https://en.wikipedia.org/wiki/Rail_transport_in_Albania"] },
     AT: { name: "Österreich", im: "ÖBB-Infrastruktur", gauge: ["1435"], power: ["15kV"],
       atp: { required: ["PZB"], legacy: ["LZB"] }, etcs: "Korridore",
+      variants: [
+        { id: "nbs", label: "Westbahn-Neubaustrecken (Wien–St. Pölten, Unterinntal)", gauge: ["1435"], power: ["15kV"], atp: ["ETCS-L2"],
+          note: "ETCS Level 2; Bestandsstrecke parallel mit PZB/LZB befahrbar." },
+      ],
       notes: ["PZB 90 auf dem gesamten Netz, LZB auf Westbahn-Abschnitten.", "ETCS Level 2 auf den Neubaustrecken der Westbahn (Wien–St. Pölten, Unterinntal) und ETCS L1 auf Teilen der Südbahn."],
       sources: ["https://en.wikipedia.org/wiki/Rail_transport_in_Austria", "https://en.wikipedia.org/wiki/Punktf%C3%B6rmige_Zugbeeinflussung"] },
     BA: { name: "Bosnien und Herzegowina", im: "ŽFBH / ŽRS", gauge: ["1435"], power: ["25kV"],
@@ -834,6 +856,10 @@ window.RAIL_DATA = {
       sources: ["https://en.wikipedia.org/wiki/Rail_transport_in_Bosnia_and_Herzegovina"] },
     BE: { name: "Belgien", im: "Infrabel", gauge: ["1435"], power: ["3kV", "25kV"],
       atp: { required: ["ETCS-L1", "ETCS-L2"], legacy: ["TBL1+", "Crocodile", "TVM430"] }, etcs: "flächendeckend",
+      variants: [
+        { id: "hsl", label: "HSL 1–4 (Hochgeschwindigkeit)", gauge: ["1435"], power: ["25kV"], atp: ["TVM430", "ETCS-L2"],
+          note: "HSL 1 Richtung Frankreich mit TVM 430, HSL 2–4 mit ETCS; nur Personenverkehr." },
+      ],
       notes: ["Hauptnetz 3 kV DC, Hochgeschwindigkeits- und Teile der Güterstrecken (z. B. Athus–Meuse, HSL) 25 kV AC.", "ETCS seit 2025 auf dem gesamten Netz installiert; TBL1+ und Crocodile dürfen übergangsweise bis Ende 2027 noch genutzt werden.", "TVM 430 nur auf HSL 1 Richtung Frankreich."],
       sources: ["https://railmarket.com/news/infrastructure/44640-belgian-rail-network-fully-upgraded-to-etcs", "https://en.wikipedia.org/wiki/Rail_transport_in_Belgium"] },
     BG: { name: "Bulgarien", im: "NRIC", gauge: ["1435"], power: ["25kV"],
@@ -855,6 +881,10 @@ window.RAIL_DATA = {
       sources: ["https://www.railwaypro.com/wp/czechia-is-preparing-its-exclusive-operation-of-etcs/", "https://en.wikipedia.org/wiki/Rail_transport_in_the_Czech_Republic"] },
     DE: { name: "Deutschland", im: "DB InfraGO", gauge: ["1435"], power: ["15kV"],
       atp: { required: ["PZB"], legacy: ["LZB"] }, etcs: "einzelne Strecken",
+      variants: [
+        { id: "etcs", label: "ETCS-Strecken (VDE 8, Köln–Rhein/Main, Rhein-Alpen-Abschnitte)", gauge: ["1435"], power: ["15kV"], atp: ["ETCS-L2"],
+          note: "ETCS Level 2 ohne Signale auf den Neubaustrecken; Zufahrten brauchen weiterhin PZB." },
+      ],
       notes: ["PZB 90 flächendeckend; LZB auf Hochgeschwindigkeits- und Hauptabschnitten (wird schrittweise durch ETCS abgelöst).", "ETCS Level 2 u. a. auf VDE 8 (Erfurt–Leipzig/Halle, Ebensfeld–Erfurt), Köln–Rhein/Main (seit 2025) und Teilen des Korridors Rhein-Alpen; Stuttgart Digitaler Knoten im Aufbau.", "Grenzabschnitte zu NL (Emmerich) und CH (Basel) in 15 kV; Systemwechsel am Grenzbahnhof."],
       sources: ["https://en.wikipedia.org/wiki/Punktf%C3%B6rmige_Zugbeeinflussung", "https://en.wikipedia.org/wiki/Rail_transport_in_Germany"] },
     DK: { name: "Dänemark", im: "Banedanmark", gauge: ["1435"], power: ["25kV"],
@@ -867,6 +897,10 @@ window.RAIL_DATA = {
       sources: ["https://en.wikipedia.org/wiki/Rail_Baltica", "https://en.wikipedia.org/wiki/Rail_transport_in_Estonia"] },
     ES: { name: "Spanien", im: "Adif", gauge: ["1668", "1435"], power: ["3kV", "25kV"],
       atp: { required: ["ASFA"], legacy: ["LZB"] }, etcs: "Korridore",
+      variants: [
+        { id: "hs", label: "Hochgeschwindigkeitsnetz (Normalspur)", gauge: ["1435"], power: ["25kV"], atp: ["ETCS-L1", "ETCS-L2"],
+          note: "1435 mm, 25 kV, ETCS; Madrid–Sevilla LZB. Für Güterzüge aus Frankreich die einzige Normalspurroute (Perpignan–Figueres–Barcelona bis zu den Häfen)." },
+      ],
       notes: ["Konventionelles Netz: 1668 mm, 3 kV DC, ASFA (ASFA Digital im Rollout).", "Hochgeschwindigkeitsnetz: 1435 mm, 25 kV AC, ETCS Level 1/2 (Madrid–Sevilla LZB).", "Güterverkehr über Irun/Hendaye und Portbou/Cerbère mit Spurwechsel (Umachsen/Umladen); Normalspur-Güterzüge nur über Perpignan–Figueres–Barcelona bis zu den Häfen."],
       sources: ["https://en.wikipedia.org/wiki/Anuncio_de_Se%C3%B1ales_y_Frenado_Autom%C3%A1tico", "https://railwaygazette.com/infrastructure/asfa-digital-infrastructure-contract-awarded/57474.article"] },
     FI: { name: "Finnland", im: "Väylävirasto", gauge: ["1524"], power: ["25kV"],
@@ -875,10 +909,18 @@ window.RAIL_DATA = {
       sources: ["https://en.wikipedia.org/wiki/Finnish_railway_signalling", "https://www.railjournal.com/signalling/finland-awards-contract-for-initial-phase-of-digirail-etcs-project/"] },
     FR: { name: "Frankreich", im: "SNCF Réseau", gauge: ["1435"], power: ["25kV", "1.5kV"],
       atp: { required: ["KVB", "Crocodile"], legacy: ["TVM430"] }, etcs: "einzelne Strecken",
+      variants: [
+        { id: "lgv", label: "LGV-Netz (Hochgeschwindigkeit)", gauge: ["1435"], power: ["25kV"], atp: ["TVM430", "ETCS-L2"],
+          note: "TVM 430 auf den älteren LGV, ETCS Level 2 auf LGV Est, BPL und SEA; nur Personenverkehr." },
+      ],
       notes: ["Norden/Osten und alle LGV 25 kV AC; Süden/Westen und Paris-Umland 1,5 kV DC.", "KVB plus Crocodile (RSO) auf dem konventionellen Netz; TVM 430 auf LGV; ETCS Level 2 auf LGV Est, BPL, SEA und im Aufbau auf Korridoren.", "Grenze zu Spanien: Spurwechsel außer auf der Normalspur-Neubaustrecke Perpignan–Figueres."],
       sources: ["https://en.wikipedia.org/wiki/Contr%C3%B4le_de_vitesse_par_balises", "https://en.wikipedia.org/wiki/Rail_transport_in_France"] },
     GB: { name: "Vereinigtes Königreich", im: "Network Rail / Translink", gauge: ["1435"], power: ["25kV", "750V"],
       atp: { required: ["AWS-TPWS"], legacy: ["TVM430"] }, etcs: "einzelne Strecken",
+      variants: [
+        { id: "hs1", label: "Kanaltunnel und HS1 (bis London St Pancras)", gauge: ["1435"], power: ["25kV"], atp: ["TVM430", "KVB"],
+          note: "Kanaltunnel TVM 430 (ETCS im Aufbau), HS1 TVM 430 mit KVB im Bahnhofsbereich; Güterzüge nur mit Tunnelzulassung bis zu den Terminals Barking/Daventry." },
+      ],
       notes: ["Normalspur 1435 mm; 25 kV AC auf Hauptstrecken, 750 V DC Stromschiene im Süden, viele Strecken Diesel.", "Class B: AWS/TPWS; ETCS auf Cambrian Line, Thameslink-Kernstrecke und East Coast Main Line Süd (ECDP); TVM 430 auf HS1.", "Anschluss an den Kontinent nur durch den Kanaltunnel (25 kV, TVM 430/ETCS, besondere Zulassung).", "Nordirland: 1600 mm, Diesel, getrennt vom britischen Netz."],
       sources: ["https://www.railwaypro.com/wp/digital-signalling-enters-service-on-the-east-coast-main-line/", "https://en.wikipedia.org/wiki/Rail_transport_in_Great_Britain"] },
     GR: { name: "Griechenland", im: "OSE", gauge: ["1435"], power: ["25kV"],
@@ -891,6 +933,10 @@ window.RAIL_DATA = {
       sources: ["https://en.wikipedia.org/wiki/Rail_transport_in_Croatia"] },
     HU: { name: "Ungarn", im: "MÁV / GYSEV", gauge: ["1435"], power: ["25kV"],
       atp: { required: ["EVM"], legacy: [] }, etcs: "Korridore",
+      variants: [
+        { id: "etcs", label: "ETCS-Korridore (Hegyeshalom–Budapest, Budapest–Lőkösháza)", gauge: ["1435"], power: ["25kV"], atp: ["ETCS-L1", "ETCS-L2"],
+          note: "ETCS mit EVM als Rückfallebene; Knoten Budapest weiterhin EVM." },
+      ],
       notes: ["25 kV AC; EVM (kontinuierliche Gleisstromkreis-Beeinflussung, 75 Hz) als nationales System.", "ETCS Level 1/2 auf den Hauptkorridoren (Budapest–Hegyeshalom, Budapest–Lőkösháza, Budapest–Belgrad im Bau)."],
       sources: ["https://en.wikipedia.org/wiki/Rail_transport_in_Hungary"] },
     IE: { name: "Irland", im: "Iarnród Éireann", gauge: ["1600"], power: ["diesel"],
@@ -900,6 +946,10 @@ window.RAIL_DATA = {
     IS: { name: "Island", rail: false },
     IT: { name: "Italien", im: "RFI", gauge: ["1435"], power: ["3kV", "25kV"],
       atp: { required: ["SCMT"], legacy: ["SSC"] }, etcs: "Korridore",
+      variants: [
+        { id: "av", label: "Alta Velocità (Turin–Mailand–Rom–Neapel/Venedig)", gauge: ["1435"], power: ["25kV"], atp: ["ETCS-L2"],
+          note: "25 kV, ETCS Level 2 ohne Rückfallebene; Zufahrten zu den Knoten weiterhin 3 kV + SCMT." },
+      ],
       notes: ["Konventionelles Netz 3 kV DC, Hochgeschwindigkeitsnetz 25 kV AC.", "SCMT auf elektrifizierten Hauptstrecken, SSC auf Nebenstrecken; ETCS Level 2 ohne Rückfallebene auf dem HS-Netz, PNRR-Ausbau auf ca. 3000 km Konventionellnetz mit Abschaltung von SCMT.", "Grenzen: Brenner und Tarvisio 15 kV/3 kV-Systemwechsel, Chiasso/Domodossola 15 kV/3 kV, Modane/Ventimiglia 1,5 kV bzw. 25 kV/3 kV."],
       sources: ["https://www.globalrailwayreview.com/?p=74607", "https://www.era.europa.eu/system/files/2022-11/1-6_fabio_senesi_italy_status_ertms_deployement_16102019_en.pdf"] },
     LT: { name: "Litauen", im: "LTG Infra", gauge: ["1520", "1435"], power: ["25kV", "diesel"],
@@ -929,6 +979,12 @@ window.RAIL_DATA = {
     MT: { name: "Malta", rail: false },
     NL: { name: "Niederlande", im: "ProRail", gauge: ["1435"], power: ["1.5kV"],
       atp: { required: ["ATB-EG"], legacy: ["ATB-NG"] }, etcs: "Korridore",
+      variants: [
+        { id: "betuwe", label: "Betuweroute (Emmerich–Zevenaar–Kijfhoek)", gauge: ["1435"], power: ["25kV"], atp: ["ETCS-L2"],
+          note: "Güterkorridor zum Rotterdamer Hafen; Weiterfahrt ins übrige Netz braucht 1,5 kV + ATB." },
+        { id: "hslzuid", label: "HSL-Zuid (Schiphol–Rotterdam–belgische Grenze)", gauge: ["1435"], power: ["25kV"], atp: ["ETCS-L2"],
+          note: "Nur Personenverkehr." },
+      ],
       notes: ["Hauptnetz 1,5 kV DC mit ATB-EG; ATB-NG auf einigen Regionalstrecken.", "Betuweroute (Rotterdam–Zevenaar–Emmerich): 25 kV AC und ETCS Level 2 ohne Rückfallebene; HSL-Zuid ebenfalls 25 kV/ETCS. Für Güterverkehr aus Deutschland über die Betuweroute braucht die Lok 25 kV + ETCS, über Venlo oder Bad Bentheim 1,5 kV + ATB.", "Landesweiter ETCS-Rollout und Umstellung auf 25 kV langfristig geplant."],
       sources: ["https://en.wikipedia.org/wiki/Automatische_Treinbe%C3%AFnvloeding", "https://railwaygazette.com/infrastructure/government-approves-dutch-etcs-roll-out-strategy/39413.article"] },
     NO: { name: "Norwegen", im: "Bane NOR", gauge: ["1435"], power: ["15kV"],
@@ -937,6 +993,10 @@ window.RAIL_DATA = {
       sources: ["https://railwaygazette.com/infrastructure/norways-ertms-programme-moves-forward/46194.article", "https://norsketog.no/en/projects/ertms"] },
     PL: { name: "Polen", im: "PKP PLK", gauge: ["1435"], power: ["3kV"],
       atp: { required: ["SHP"], legacy: [] }, etcs: "Korridore",
+      variants: [
+        { id: "cmk", label: "CMK Grodzisk Mazowiecki–Zawiercie (ETCS L1)", gauge: ["1435"], power: ["3kV"], atp: ["ETCS-L1", "SHP"],
+          note: "ETCS Level 1 für 200 km/h; SHP bleibt parallel in Betrieb." },
+      ],
       notes: ["3 kV DC; SHP plus Radio-Stop als Class-B-System (bleibt mindestens 20 Jahre erhalten).", "ETCS Level 1 (CMK Grodzisk–Zawiercie) und Level 2 (E20 Kunowice–Terespol, E30 Wrocław–Opole u. a.).", "Breitspurstrecke LHS (1520 mm) von der ukrainischen Grenze bis Sławków, Spurwechsel an allen Grenzen nach Osten."],
       sources: ["https://transport.ec.europa.eu/transport-modes/rail/ertms/contributing/countries/poland_en", "https://en.wikipedia.org/wiki/Rail_transport_in_Poland"] },
     PT: { name: "Portugal", im: "Infraestruturas de Portugal", gauge: ["1668"], power: ["25kV"],
@@ -957,6 +1017,10 @@ window.RAIL_DATA = {
       sources: ["https://en.wikipedia.org/wiki/Rail_transport_in_Russia"] },
     SE: { name: "Schweden", im: "Trafikverket", gauge: ["1435"], power: ["15kV"],
       atp: { required: ["ATC2"], legacy: [] }, etcs: "einzelne Strecken",
+      variants: [
+        { id: "etcs", label: "ETCS-Strecken (Botniabanan, Ådalsbanan, Haparandabanan)", gauge: ["1435"], power: ["15kV"], atp: ["ETCS-L2"],
+          note: "ETCS Level 2 ohne ATC-2; Anschlussstrecken brauchen ATC-2." },
+      ],
       notes: ["15 kV 16,7 Hz AC; ATC-2 (EBICAB 700) auf dem gesamten Netz, weniger als 5 % mit ETCS (Botniabanan, Ådalsbanan, Haparandabanan).", "Vollständiger ETCS-Rollout erst nach 2030 bis 2040.", "Nach Dänemark über die Øresundbrücke (Systemwechsel 15/25 kV), nach Deutschland per Zugfähre Trelleborg–Rostock."],
       sources: ["https://www.railjournal.com/policy/trafikverket-gives-priority-to-resignalling-and-tackling-maintenance-backlog/", "https://en.wikipedia.org/wiki/Rail_transport_in_Sweden"] },
     SI: { name: "Slowenien", im: "SŽ-Infrastruktura", gauge: ["1435"], power: ["3kV"],
@@ -1063,33 +1127,141 @@ window.RAIL_DATA = {
   ],
 };
 </script>
-<script>/* Lok-Korridorkarte: Zustand, Karte, Routing und Auswertung. Erwartet window.RAIL_DATA, window.COUNTRY_GEO, window.L. */
+<script>// Lok-Datenbank: marktübliche Streckenlokomotiven mit Stromsystemen, Zugsicherungs-Familien und typischen Zulassungen.
+// atp enthält Familien (siehe RAIL_DATA.systems.atp[*].family), nicht Einzelsysteme. Zulassungen hängen von der
+// bestellten Ausrüstungsvariante ab; die Liste nennt Länder, für die Zulassungen der Baureihe existieren.
+window.LOCO_DATA = {
+  stand: "Oktober 2026",
+  locos: [
+    { id: "vectron-ms", name: "Siemens Vectron MS", maker: "Siemens Mobility", kind: "Elektrolok, Mehrsystem",
+      gauge: "1435", power: ["15kV", "25kV", "3kV", "1.5kV"], diesel: false,
+      atp: ["ETCS", "Indusi", "LZB", "ATB", "TBL", "KVB", "Crocodile", "SCMT", "SHP", "LS", "EVM", "ZUB", "EBICAB"],
+      approvals: ["DE", "AT", "CH", "IT", "NL", "BE", "PL", "CZ", "SK", "HU", "RO", "HR", "SI", "RS", "BG", "SE", "NO", "DK", "FI", "TR"],
+      note: "Viersystemlok mit Länderpaketen je Bestellung (z. B. DE/AT/CH/IT/NL, Balkan, Skandinavien); finnische Variante Sr3 für 1524 mm. Keine Zulassung in FR, ES, PT, GB.",
+      sources: ["https://de.wikipedia.org/wiki/Siemens_Vectron", "https://www.railjournal.com/freight/rail-traction-company-receives-new-locomotive/"] },
+    { id: "vectron-ac", name: "Siemens Vectron AC", maker: "Siemens Mobility", kind: "Elektrolok, Wechselstrom",
+      gauge: "1435", power: ["15kV", "25kV"], diesel: false,
+      atp: ["ETCS", "Indusi", "LZB", "EVM", "EBICAB", "ZUB"],
+      approvals: ["DE", "AT", "CH", "HU", "RO", "BG", "SE", "NO", "DK", "HR", "RS"],
+      note: "Zweisystem-Wechselstromlok; typisch für DE/AT, Skandinavien und Südosteuropa.",
+      sources: ["https://de.wikipedia.org/wiki/Siemens_Vectron"] },
+    { id: "vectron-dc", name: "Siemens Vectron DC", maker: "Siemens Mobility", kind: "Elektrolok, Gleichstrom",
+      gauge: "1435", power: ["3kV"], diesel: false,
+      atp: ["ETCS", "SCMT", "SHP", "Indusi"],
+      approvals: ["IT", "PL", "SI"],
+      note: "3-kV-Variante für Italien und Polen; mit Hilfsdiesel „Last Mile“ erhältlich.",
+      sources: ["https://de.wikipedia.org/wiki/Siemens_Vectron"] },
+    { id: "vectron-dm", name: "Siemens Vectron Dual Mode", maker: "Siemens Mobility", kind: "Zweikraftlok (15 kV + Diesel)",
+      gauge: "1435", power: ["15kV"], diesel: true,
+      atp: ["ETCS", "Indusi", "LZB"],
+      approvals: ["DE", "AT"],
+      note: "Elektrisch unter 15 kV, auf nicht elektrifizierten Strecken Diesel mit 2 MW.",
+      sources: ["https://de.wikipedia.org/wiki/Siemens_Vectron"] },
+    { id: "smartron", name: "Siemens Smartron", maker: "Siemens Mobility", kind: "Elektrolok, Einsystem",
+      gauge: "1435", power: ["15kV"], diesel: false,
+      atp: ["ETCS", "Indusi", "LZB"],
+      approvals: ["DE"],
+      note: "Vereinfachte Vectron-Variante nur für Deutschland.",
+      sources: ["https://de.wikipedia.org/wiki/Siemens_Smartron"] },
+    { id: "traxx-ms3", name: "Alstom TRAXX MS3 (TRAXX 3)", maker: "Alstom (ehem. Bombardier)", kind: "Elektrolok, Mehrsystem",
+      gauge: "1435", power: ["15kV", "25kV", "3kV", "1.5kV"], diesel: true,
+      atp: ["ETCS", "Indusi", "LZB", "ATB", "TBL", "KVB", "Crocodile", "SCMT", "SHP", "LS", "EVM", "ZUB"],
+      approvals: ["DE", "AT", "CH", "FR", "IT", "NL", "BE", "LU", "PL", "CZ", "SK", "HU"],
+      note: "Viersystemlok (TRAXX Universal) mit optionalem Last-Mile-Diesel; Zulassungen in zwölf Ländern, je Flotte unterschiedlich (z. B. Captrain Polska: PL/DE/AT/FR/BE/LU).",
+      sources: ["https://de.wikipedia.org/wiki/Bombardier_Traxx", "https://www.railwaypro.com/wp/alstom-delivers-traxx-universal-locomotives-to-captrain-polska/"] },
+    { id: "traxx-ac3", name: "Alstom TRAXX AC3 (BR 187)", maker: "Alstom (ehem. Bombardier)", kind: "Elektrolok, Wechselstrom",
+      gauge: "1435", power: ["15kV", "25kV"], diesel: true,
+      atp: ["ETCS", "Indusi", "LZB", "ZUB", "EBICAB"],
+      approvals: ["DE", "AT", "CH", "SE", "NO", "HU", "RO"],
+      note: "Zweisystem-Wechselstromlok, optional mit Last-Mile-Diesel.",
+      sources: ["https://de.wikipedia.org/wiki/Bombardier_Traxx"] },
+    { id: "traxx-ms2", name: "Bombardier TRAXX F140 MS2 (BR 186)", maker: "Bombardier", kind: "Elektrolok, Mehrsystem",
+      gauge: "1435", power: ["15kV", "25kV", "3kV", "1.5kV"], diesel: false,
+      atp: ["ETCS", "Indusi", "LZB", "ATB", "TBL", "Crocodile", "SCMT", "SHP", "LS", "EVM", "ZUB"],
+      approvals: ["DE", "AT", "CH", "IT", "NL", "BE", "LU", "PL", "CZ", "SK", "HU"],
+      note: "Weit verbreitete Viersystemlok der Vermieter (Railpool, Akiem, Alpha Trains) mit Länderpaketen Rhein-Alpen und Osteuropa.",
+      sources: ["https://de.wikipedia.org/wiki/Bombardier_Traxx"] },
+    { id: "es64f4", name: "Siemens ES64F4 (BR 189 / ÖBB 1216-Verwandte)", maker: "Siemens", kind: "Elektrolok, Mehrsystem",
+      gauge: "1435", power: ["15kV", "25kV", "3kV", "1.5kV"], diesel: false,
+      atp: ["ETCS", "Indusi", "LZB", "ATB", "SCMT", "SHP", "LS", "ZUB"],
+      approvals: ["DE", "AT", "CH", "IT", "NL", "PL", "CZ", "SK"],
+      note: "EuroSprinter-Viersystemlok mit Länderpaketen (z. B. VE: DE/AT/CH/IT/NL; VM: DE/AT/PL/CZ/SK).",
+      sources: ["https://de.wikipedia.org/wiki/Siemens_ES64F4"] },
+    { id: "oebb-1216", name: "ÖBB 1216 Taurus (ES64U4)", maker: "Siemens", kind: "Elektrolok, Mehrsystem",
+      gauge: "1435", power: ["15kV", "25kV", "3kV"], diesel: false,
+      atp: ["ETCS", "Indusi", "LZB", "SCMT", "LS", "EVM"],
+      approvals: ["AT", "DE", "IT", "SI", "HR", "CZ", "SK", "HU"],
+      note: "Dreisystemlok (kein 1,5 kV); Brenner- und Südost-Korridore.",
+      sources: ["https://de.wikipedia.org/wiki/%C3%96BB_1216"] },
+    { id: "skoda-109e", name: "Škoda 109E (ČD 380 / ZSSK 381)", maker: "Škoda Transportation", kind: "Elektrolok, Mehrsystem",
+      gauge: "1435", power: ["15kV", "25kV", "3kV"], diesel: false,
+      atp: ["ETCS", "LS", "Indusi", "EVM", "SHP"],
+      approvals: ["CZ", "SK", "AT", "HU", "DE", "PL"],
+      note: "Dreisystemlok für Mitteleuropa; deutsche Zulassung nur für Teilflotten.",
+      sources: ["https://de.wikipedia.org/wiki/%C5%A0koda_109E"] },
+    { id: "euro6000", name: "Stadler Euro 6000 (Iberische Breitspur)", maker: "Stadler Valencia", kind: "Elektrolok, sechsachsig",
+      gauge: "1668", power: ["25kV", "3kV"], diesel: false,
+      atp: ["ETCS", "ASFA", "EBICAB"],
+      approvals: ["ES", "PT"],
+      note: "Co'Co' mit 6 MW für Spanien und Portugal (Medway, Captrain); Normalspur-Variante separat.",
+      sources: ["https://de.wikipedia.org/wiki/Stadler_Euro_6000"] },
+    { id: "eurodual", name: "Stadler Eurodual", maker: "Stadler Valencia", kind: "Zweikraftlok (AC + Diesel), sechsachsig",
+      gauge: "1435", power: ["15kV", "25kV"], diesel: true,
+      atp: ["ETCS", "Indusi", "LZB"],
+      approvals: ["DE"],
+      note: "Co'Co' mit 7 MW elektrisch und 2,8 MW Diesel; Hauptmarkt Deutschland (HVLE, ELP).",
+      sources: ["https://de.wikipedia.org/wiki/Stadler_Eurodual"] },
+    { id: "euro4000", name: "Vossloh/Stadler Euro 4000", maker: "Vossloh España / Stadler", kind: "Diesellok, sechsachsig",
+      gauge: "1435", power: [], diesel: true,
+      atp: ["ASFA", "EBICAB", "KVB", "Crocodile", "TBL", "Indusi", "ETCS"],
+      approvals: ["ES", "PT", "FR", "BE", "DE"],
+      note: "Reine Diesellok (3,2 MW); Varianten in 1668 mm (ES/PT) und 1435 mm (FR/BE/DE).",
+      sources: ["https://de.wikipedia.org/wiki/Vossloh_Euro_4000"] },
+    { id: "dragon2", name: "Newag Dragon 2", maker: "Newag", kind: "Elektrolok, sechsachsig",
+      gauge: "1435", power: ["3kV"], diesel: true,
+      atp: ["ETCS", "SHP"],
+      approvals: ["PL"],
+      note: "Co'Co' für den polnischen Schwerverkehr, optional mit Hilfsdiesel; nur 3 kV.",
+      sources: ["https://de.wikipedia.org/wiki/Newag_Dragon"] },
+    { id: "class66", name: "EMD Class 66 (JT42CWR)", maker: "Electro-Motive Diesel", kind: "Diesellok, sechsachsig",
+      gauge: "1435", power: [], diesel: true,
+      atp: ["AWS", "Indusi", "ATB", "TBL", "KVB", "Crocodile", "SHP", "EBICAB"],
+      approvals: ["GB", "DE", "NL", "BE", "FR", "PL", "SE", "NO"],
+      note: "Reine Diesellok (2,4 MW); auf dem Festland als Class 66/77 mit Länderpaketen, Zulassung je Flotte.",
+      sources: ["https://de.wikipedia.org/wiki/EMD_JT42CWR"] },
+  ],
+};
+</script>
+<script>/* Lok-Korridorkarte: Zustand, Karte, Routing, Varianten, Lok-Abgleich, Links.
+   Erwartet window.RAIL_DATA, window.LOCO_DATA, window.COUNTRY_GEO, window.L. */
 (function () {
   "use strict";
   const D = window.RAIL_DATA, GEO = window.COUNTRY_GEO, S = D.systems;
+  const LOCOS = (window.LOCO_DATA && window.LOCO_DATA.locos) || [];
 
   const state = {
     start: null, end: null, transit: new Set(), manual: false, allowSpecial: false,
-    routes: [], routeIdx: -1, colorMode: "none",
+    routes: [], routeIdx: -1, colorMode: "none", loco: null,
+    variants: {}, // iso -> { main: boolean, ids: Set<string> }
   };
 
   // ---------- Graph ----------
-  const borderIndex = new Map(); // "A|B" -> border
+  const borderIndex = new Map();
   for (const b of D.borders) {
     borderIndex.set(b.a + "|" + b.b, b);
     borderIndex.set(b.b + "|" + b.a, b);
   }
   function border(a, b) { return borderIndex.get(a + "|" + b) || null; }
+  const isSpecial = (b) => b.ferry || b.suspended || b.noThrough;
   function neighbours(c) {
     const out = [];
     for (const b of D.borders) {
-      if (!state.allowSpecial && (b.ferry || b.suspended || b.noThrough)) continue;
+      if (!state.allowSpecial && isSpecial(b)) continue;
       if (b.a === c) out.push(b.b); else if (b.b === c) out.push(b.a);
     }
     return out;
   }
 
-  // Zentroide aus der Bounding Box des größten Polygons
   const centroid = {};
   for (const f of GEO.features) {
     const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
@@ -1110,7 +1282,6 @@ window.RAIL_DATA = {
   }
 
   function findRoutes(start, end) {
-    // BFS für minimale Grenzzahl
     const seen = new Map([[start, 0]]);
     const q = [start];
     while (q.length) {
@@ -1127,63 +1298,91 @@ window.RAIL_DATA = {
       if (path.length - 1 >= maxLen) return;
       for (const n of neighbours(c)) {
         if (path.includes(n)) continue;
-        if (seen.get(n) === undefined) continue;
         path.push(n); dfs(n); path.pop();
       }
     })(start);
     for (const r of routes) {
       r.km = 0;
       for (let i = 1; i < r.length; i++) r.km += dist(r[i - 1], r[i]);
-      r.special = r.some((c, i) => i > 0 && (border(r[i - 1], c).ferry || border(r[i - 1], c).suspended || border(r[i - 1], c).noThrough));
+      r.special = r.some((c, i) => i > 0 && isSpecial(border(r[i - 1], c)));
       r.gaugeChanges = r.filter((c, i) => i > 0 && border(r[i - 1], c).gaugeChange).length;
     }
     routes.sort((x, y) => (x.length - y.length) || (x.gaugeChanges - y.gaugeChanges) || (x.km - y.km));
     return routes.slice(0, 5);
   }
 
-  // ---------- Auswertung ----------
+  // ---------- Auswahl und Varianten ----------
   function selectedList() {
     if (state.manual) return [...state.transit];
     const l = [];
     if (state.start) l.push(state.start);
     if (state.routeIdx >= 0 && state.routes[state.routeIdx]) {
-      // Reihenfolge der Route beibehalten, zusätzliche Transitländer anhängen
       const r = state.routes[state.routeIdx];
       for (const c of r) if (c !== state.start && c !== state.end && state.transit.has(c)) l.push(c);
-      for (const c of state.transit) if (!l.includes(c) && c !== state.end) l.push(c);
-    } else {
-      for (const c of state.transit) if (!l.includes(c) && c !== state.end) l.push(c);
     }
+    for (const c of state.transit) if (!l.includes(c) && c !== state.end && c !== state.start) l.push(c);
     if (state.end && !l.includes(state.end)) l.push(state.end);
     return l;
   }
   function selectedSet() { return new Set(selectedList()); }
 
+  function variantState(iso) {
+    return state.variants[iso] || { main: true, ids: new Set() };
+  }
+  function activeVariants(iso) {
+    const d = D.countries[iso], v = variantState(iso);
+    return (d.variants || []).filter((x) => v.ids.has(x.id));
+  }
+  // Effektive Anforderungen eines Landes: Hauptnetz (falls aktiv) plus aktive Varianten.
+  function effectiveReq(iso) {
+    const d = D.countries[iso], v = variantState(iso);
+    const gauge = [], power = [], atp = [];
+    const push = (arr, items) => items.forEach((x) => { if (!arr.includes(x)) arr.push(x); });
+    if (v.main) { push(gauge, d.gauge); push(power, d.power); push(atp, d.atp.required); }
+    for (const x of activeVariants(iso)) { push(gauge, x.gauge || d.gauge); push(power, x.power); push(atp, x.atp); }
+    return { gauge, power, atp, legacy: v.main ? d.atp.legacy : [], mainGauge: gauge[0] };
+  }
+  function toggleVariant(iso, id) {
+    const d = D.countries[iso];
+    const v = state.variants[iso] || (state.variants[iso] = { main: true, ids: new Set() });
+    if (id === "main") {
+      if (v.main && v.ids.size === 0) return; // mindestens eine Auswahl bleibt
+      v.main = !v.main;
+    } else {
+      if (v.ids.has(id)) { if (!v.main && v.ids.size === 1) return; v.ids.delete(id); }
+      else if ((d.variants || []).some((x) => x.id === id)) v.ids.add(id);
+    }
+    if (v.main && v.ids.size === 0) delete state.variants[iso];
+  }
+
+  // ---------- Auswertung ----------
   function aggregate(list) {
     const cs = list.map((c) => [c, D.countries[c]]).filter(([, d]) => d && d.rail !== false);
     const gauges = new Map(), powers = new Map(), atp = new Map(), legacy = new Map();
     const add = (m, k, c) => { if (!m.has(k)) m.set(k, []); m.get(k).push(c); };
-    for (const [c, d] of cs) {
-      d.gauge.forEach((g) => add(gauges, g, c));
-      d.power.forEach((p) => add(powers, p, c));
-      d.atp.required.forEach((a) => add(atp, a, c));
-      d.atp.legacy.forEach((a) => add(legacy, a, c));
+    const mainGauges = new Set();
+    for (const [c] of cs) {
+      const e = effectiveReq(c);
+      e.gauge.forEach((g) => add(gauges, g, c));
+      e.power.forEach((p) => add(powers, p, c));
+      e.atp.forEach((a) => add(atp, a, c));
+      e.legacy.forEach((a) => add(legacy, a, c));
+      if (e.mainGauge) mainGauges.add(e.mainGauge);
     }
-    // Grenzhinweise entlang der Reihenfolge (nur im Automatikmodus sinnvoll)
     const borderNotes = [];
     if (!state.manual) {
       for (let i = 1; i < list.length; i++) {
         const b = border(list[i - 1], list[i]);
         const n1 = D.countries[list[i - 1]].name, n2 = D.countries[list[i]].name;
         if (!b) { borderNotes.push({ kind: "warn", text: `${n1} und ${n2} haben keinen direkten Schienen-Grenzübergang.` }); continue; }
-        if (b.gaugeChange) borderNotes.push({ kind: "warn", text: `Spurwechsel an der Grenze ${n1}–${n2} (${b.via}).` });
+        if (b.gaugeChange && mainGauges.size > 1) borderNotes.push({ kind: "warn", text: `Spurwechsel an der Grenze ${n1}–${n2} (${b.via}).` });
         if (b.ferry) borderNotes.push({ kind: "warn", text: `${n1}–${n2}: Zugfähre (${b.via}).` });
         if (b.suspended) borderNotes.push({ kind: "warn", text: `${n1}–${n2}: Grenzübergang ${b.via} derzeit ohne regulären Verkehr.` });
         if (b.noThrough) borderNotes.push({ kind: "warn", text: `${n1}–${n2}: kein Durchgangsverkehr ins Hauptnetz (${b.via}).` });
         if (b.note) borderNotes.push({ kind: "info", text: `${n1}–${n2}: ${b.note}` });
       }
     }
-    return { cs, gauges, powers, atp, legacy, borderNotes };
+    return { cs, gauges, powers, atp, legacy, borderNotes, mainGauges, countries: cs.map(([c]) => c) };
   }
 
   function locoHint(powerIds) {
@@ -1199,10 +1398,109 @@ window.RAIL_DATA = {
     return `Mehrsystemlok mit ${p.size} Systemen nötig.`;
   }
 
+  // Lok-Abgleich: Stufe 0 passt, 1 nur Zulassung fehlt, 2 technisch nicht passend.
+  function matchLoco(loco, req) {
+    const missing = { gauge: [], power: [], diesel: false, atp: [], approvals: [] };
+    for (const g of req.gauges) if (g !== loco.gauge) missing.gauge.push(g);
+    for (const p of req.power) if (p === "750V") continue; else if (p === "diesel") { if (!loco.diesel) missing.diesel = true; } else if (!loco.power.includes(p)) missing.power.push(p);
+    for (const f of req.families) if (!loco.atp.includes(f)) missing.atp.push(f);
+    for (const c of req.countries) if (!loco.approvals.includes(c)) missing.approvals.push(c);
+    const technical = missing.gauge.length || missing.power.length || missing.diesel || missing.atp.length;
+    const tier = technical ? 2 : missing.approvals.length ? 1 : 0;
+    return { loco, tier, missing };
+  }
+  function requirementsOf(A) {
+    const families = new Set();
+    for (const a of A.atp.keys()) { const f = S.atp[a].family; if (f !== "none") families.add(f); }
+    return { gauges: [...A.mainGauges], power: [...A.powers.keys()], families: [...families], countries: A.countries };
+  }
+  function matchLocos(A) {
+    const req = requirementsOf(A);
+    return LOCOS.map((l) => matchLoco(l, req)).sort((x, y) => x.tier - y.tier || (y.loco.approvals.length - x.loco.approvals.length));
+  }
+  function locoFitForCountry(loco, iso) {
+    const d = D.countries[iso];
+    if (!d || d.rail === false) return 3;
+    const e = effectiveReq(iso);
+    const families = new Set(e.atp.map((a) => S.atp[a].family).filter((f) => f !== "none"));
+    return matchLoco(loco, { gauges: [e.mainGauge], power: e.power, families: [...families], countries: [iso] }).tier;
+  }
+
+  // ---------- Links ----------
+  let applyingHash = false;
+  function buildHash() {
+    const seg = [];
+    const list = selectedList();
+    if (list.length) seg.push((state.manual ? "m." : "") + list.join("-"));
+    else if (state.manual) seg.push("m");
+    if (state.allowSpecial) seg.push("s");
+    for (const [iso, v] of Object.entries(state.variants)) {
+      const parts = [];
+      if (!v.main) parts.push("-main");
+      parts.push(...v.ids);
+      if (parts.length) seg.push("v." + iso + "." + parts.join("."));
+    }
+    if (state.colorMode === "loco" && state.loco) seg.push("l." + state.loco);
+    else if (state.colorMode !== "none") seg.push("c." + state.colorMode);
+    return seg.join("~");
+  }
+  function writeHash() {
+    if (applyingHash) return;
+    const h = buildHash();
+    const url = h ? "#" + h : location.pathname + location.search;
+    try { history.replaceState(null, "", url); } catch (e) { try { location.hash = h; } catch (e2) { /* ignore */ } }
+    const field = $("linkField");
+    if (field) field.value = location.href;
+  }
+  function readHash() {
+    const raw = (location.hash || "").replace(/^#/, "");
+    if (!raw) return false;
+    const valid = (c) => D.countries[c] && D.countries[c].rail !== false;
+    const next = { start: null, end: null, transit: new Set(), manual: false, allowSpecial: false, variants: {}, colorMode: "none", loco: null };
+    let list = [];
+    for (const seg of raw.split("~")) {
+      if (!seg) continue;
+      if (seg === "s") next.allowSpecial = true;
+      else if (seg === "m") next.manual = true;
+      else if (seg.startsWith("m.")) { next.manual = true; list = seg.slice(2).split("-").filter(valid); }
+      else if (seg.startsWith("v.")) {
+        const [, iso, ...parts] = seg.split(".");
+        if (!valid(iso)) continue;
+        const d = D.countries[iso], v = { main: true, ids: new Set() };
+        for (const p of parts) { if (p === "-main") v.main = false; else if ((d.variants || []).some((x) => x.id === p)) v.ids.add(p); }
+        if (!v.main && v.ids.size === 0) v.main = true;
+        if (!v.main || v.ids.size) next.variants[iso] = v;
+      }
+      else if (seg.startsWith("l.")) { const id = seg.slice(2); if (LOCOS.some((l) => l.id === id)) { next.loco = id; next.colorMode = "loco"; } }
+      else if (seg.startsWith("c.")) { const m = seg.slice(2); if (["gauge", "power", "atp"].includes(m)) next.colorMode = m; }
+      else list = seg.split("-").filter(valid);
+    }
+    applyingHash = true;
+    Object.assign(state, { manual: next.manual, allowSpecial: next.allowSpecial, variants: next.variants, colorMode: next.colorMode, loco: next.loco, routes: [], routeIdx: -1 });
+    state.transit = new Set();
+    if (next.manual) { state.start = state.end = null; state.transit = new Set(list); }
+    else {
+      state.start = list[0] || null; state.end = list.length > 1 ? list[list.length - 1] : null;
+      if (state.start && state.end) {
+        state.routes = findRoutes(state.start, state.end);
+        const transit = list.slice(1, -1);
+        state.transit = new Set(transit);
+        state.routeIdx = state.routes.findIndex((r) => r.slice(1, -1).join("-") === transit.join("-"));
+      }
+    }
+    $("chkManual").checked = state.manual;
+    $("chkSpecial").checked = state.allowSpecial;
+    $("colorMode").value = state.colorMode;
+    const ls = $("locoSelect"); if (ls) ls.value = state.loco || "";
+    applyingHash = false;
+    return true;
+  }
+
   // ---------- Rendering Panel ----------
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const name = (c) => (D.countries[c] ? D.countries[c].name : c);
+  const who = (cs) => `<span class="hint">(${cs.map(name).map(esc).join(", ")})</span>`;
 
   function renderPanel() {
     $("selStart").textContent = state.manual ? "(manueller Modus)" : (state.start ? name(state.start) : "Land auf der Karte anklicken");
@@ -1210,7 +1508,6 @@ window.RAIL_DATA = {
     const transit = [...state.transit].filter((c) => c !== state.start && c !== state.end);
     $("selTransit").textContent = transit.length ? transit.map(name).join(", ") : "–";
 
-    // Routen
     const rs = $("routesSection");
     if (!state.manual && state.start && state.end) {
       rs.hidden = false;
@@ -1228,24 +1525,19 @@ window.RAIL_DATA = {
       }
     } else rs.hidden = true;
 
-    // Ergebnis
     const list = selectedList();
     const res = $("resultSection");
-    if (list.length < (state.manual ? 1 : 2)) { res.hidden = true; refreshStyles(); return; }
+    if (list.length < (state.manual ? 1 : 2)) { res.hidden = true; refreshStyles(); writeHash(); return; }
     res.hidden = false;
     const A = aggregate(list);
-    const who = (cs) => `<span class="hint">(${cs.map(name).map(esc).join(", ")})</span>`;
     let h = "";
 
-    // Spurweite
     h += `<div class="box"><div class="title">Spurweite</div>`;
     h += [...A.gauges].map(([g, cs]) => `<div><span class="pill strong">${esc(S.gauge[g].label)}</span> ${who(cs)}</div>`).join("");
-    const mainGauges = new Set(A.cs.map(([, d]) => d.gauge[0]));
-    if (mainGauges.size > 1) h += `<div class="warn">Mehr als eine Netz-Spurweite im Korridor: Lok kann nicht durchfahren, Spurwechsel bzw. Lokwechsel nötig (Ausnahme: Umspurtechnik oder Normalspur-Sonderstrecken, siehe Hinweise).</div>`;
-    else h += `<div class="ok">Durchgehend ${esc(S.gauge[[...mainGauges][0]].label)}.</div>`;
+    if (A.mainGauges.size > 1) h += `<div class="warn">Mehr als eine Netz-Spurweite im Korridor: Lok kann nicht durchfahren, Spurwechsel bzw. Lokwechsel nötig (Ausnahme: Umspurtechnik oder Normalspur-Sonderstrecken, siehe Netzvarianten der Länder).</div>`;
+    else if (A.mainGauges.size === 1) h += `<div class="ok">Durchgehend ${esc(S.gauge[[...A.mainGauges][0]].label)}.</div>`;
     h += `</div>`;
 
-    // Strom
     h += `<div class="box"><div class="title">Stromsysteme</div>`;
     h += [...A.powers].map(([p, cs]) => `<div><span class="pill strong">${esc(S.power[p].label)}</span> ${who(cs)}</div>`).join("");
     const hint = locoHint([...A.powers.keys()]);
@@ -1253,7 +1545,6 @@ window.RAIL_DATA = {
     if (A.powers.has("diesel")) h += `<div class="warn">Mindestens ein Land ist überwiegend nicht elektrifiziert: Diesellok oder Lokwechsel einplanen.</div>`;
     h += `</div>`;
 
-    // Zugbeeinflussung
     h += `<div class="box"><div class="title">Zugbeeinflussung</div>`;
     const etcsCs = new Set();
     const classB = [];
@@ -1263,7 +1554,6 @@ window.RAIL_DATA = {
     }
     if (etcsCs.size) h += `<div><span class="pill strong">ETCS (Baseline 3)</span> ${who([...etcsCs])}</div>`;
     h += classB.map(([a, cs]) => `<div><span class="pill strong">${esc(S.atp[a].label)}</span> ${who(cs)}</div>`).join("");
-    // Familien-Hinweis
     const fams = new Map();
     for (const [a, cs] of A.atp) { const f = S.atp[a].family; if (f === "ETCS" || f === "none") continue; if (!fams.has(f)) fams.set(f, new Set()); cs.forEach((c) => fams.get(f).add(c)); }
     for (const [f, cs] of fams) if (cs.size > 1) h += `<div class="hint">${esc(f)}-Familie: ein Fahrzeuggerät deckt meist ${[...cs].map(name).map(esc).join(", ")} ab (Zulassung je Land nötig).</div>`;
@@ -1272,7 +1562,6 @@ window.RAIL_DATA = {
     if (n > 2) h += `<div class="warn">${n} Zugsicherungssysteme nötig; in der Praxis ETCS-Fahrzeuggerät mit STM-Modulen für die Class-B-Systeme.</div>`;
     h += `</div>`;
 
-    // Grenzhinweise
     if (A.borderNotes.length) {
       h += `<div class="box"><div class="title">Grenzübergänge</div>`;
       h += A.borderNotes.map((b) => `<div class="${b.kind === "warn" ? "warn" : "hint"}">${esc(b.text)}</div>`).join("");
@@ -1280,18 +1569,41 @@ window.RAIL_DATA = {
     }
     $("result").innerHTML = h;
 
-    // Länder
+    // Loks
+    const tiers = ["passt", "technisch passend, Zulassung fehlt", "nicht passend"];
+    const matches = matchLocos(A);
+    $("locos").innerHTML = matches.map((m) => {
+      const miss = [];
+      m.missing.gauge.forEach((g) => miss.push(`Spurweite ${S.gauge[g].label}`));
+      m.missing.power.forEach((p) => miss.push(S.power[p].short));
+      if (m.missing.diesel) miss.push("Diesel");
+      m.missing.atp.forEach((f) => miss.push(f));
+      if (m.missing.approvals.length) miss.push("Zulassung: " + m.missing.approvals.map(name).join(", "));
+      return `<div class="loco tier${m.tier}"><div class="name">${esc(m.loco.name)} <span class="tag">${tiers[m.tier]}</span></div>
+        <div class="hint">${esc(m.loco.kind)} · ${m.loco.power.map((p) => S.power[p].short).join(", ")}${m.loco.diesel ? (m.loco.power.length ? " + Diesel" : "Diesel") : ""}</div>
+        ${miss.length ? `<div class="miss">Fehlt: ${miss.map(esc).join(" · ")}</div>` : ""}</div>`;
+    }).join("") + `<p class="hint">Typische Zulassungen der Baureihe, abhängig von Ausrüstungsvariante und Flotte. Stand ${esc(window.LOCO_DATA ? window.LOCO_DATA.stand : "")}.</p>`;
+
+    // Länder mit Varianten
     $("countries").innerHTML = A.cs.map(([c, d]) => {
+      const v = variantState(c);
       const atpTxt = d.atp.required.map((a) => S.atp[a].label).join(" + ");
       const legacyTxt = d.atp.legacy.length ? ` (dazu ${d.atp.legacy.map((a) => S.atp[a].label).join(", ")})` : "";
+      let variants = "";
+      if (d.variants && d.variants.length) {
+        variants = `<div class="variants"><label><input type="checkbox" data-iso="${c}" data-vid="main" ${v.main ? "checked" : ""}> <span><b>Hauptnetz</b>: ${esc(d.power.map((p) => S.power[p].short).join("/"))}, ${esc(atpTxt)}</span></label>` +
+          d.variants.map((x) => `<label><input type="checkbox" data-iso="${c}" data-vid="${x.id}" ${v.ids.has(x.id) ? "checked" : ""}> <span><b>${esc(x.label)}</b>: ${esc((x.gauge && x.gauge[0] !== d.gauge[0] ? S.gauge[x.gauge[0]].label + ", " : "") + x.power.map((p) => S.power[p].short).join("/"))}, ${esc(x.atp.map((a) => S.atp[a].label).join(" + "))} <span class="hint">${esc(x.note)}</span></span></label>`).join("") + `</div>`;
+      }
       return `<div class="country"><div class="name">${esc(d.name)} <span class="hint">· ${esc(d.im || "")}</span></div>
         <div><span class="pill">${d.gauge.map((g) => esc(S.gauge[g].label)).join("</span><span class='pill'>")}</span>
         <span class="pill">${d.power.map((p) => esc(S.power[p].short)).join("</span><span class='pill'>")}</span>
         <span class="pill">${esc(atpTxt)}${esc(legacyTxt)}</span> <span class="pill">ETCS: ${esc(d.etcs)}</span></div>
+        ${variants}
         <ul>${d.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
         <div class="sources">${d.sources.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace(/^www\./, ""))}</a>`).join("")}</div></div>`;
     }).join("");
     refreshStyles();
+    writeHash();
   }
 
   // ---------- Karte ----------
@@ -1301,26 +1613,27 @@ window.RAIL_DATA = {
     opacity: 0.6,
     errorTileUrl: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
   }).addTo(map);
-  // Ohne Netz (oder bei gesperrten Bild-Hosts) die Kachelebene entfernen statt leere Kacheln zu zeigen.
   let tileOk = 0, tileErr = 0;
   tiles.on("tileload", () => { tileOk++; });
   tiles.on("tileerror", () => { tileErr++; if (!tileOk && tileErr >= 4 && map.hasLayer(tiles)) map.removeLayer(tiles); });
 
+  const famColors = { Indusi: "#e15759", ATB: "#76b7b2", TBL: "#9c755f", KVB: "#b07aa1", SCMT: "#59a14f", ASFA: "#f28e2b", EBICAB: "#edc948", ZUB: "#ff9da7", SHP: "#4e79a7", LS: "#86bcb6", EVM: "#d37295", AWS: "#79706e", CAWS: "#bab0ac", ALSN: "#a0cbe8", ETCS: "#2f6fed", none: "#c7c7c7", LZB: "#888" };
+  const locoColors = ["#2e9e5b", "#e8b13a", "#b8bcc4", "#b8bcc4"];
+  function atpFamily(d) {
+    const b = d.atp.required.find((a) => S.atp[a].cls === "B");
+    return b ? S.atp[b].family : S.atp[d.atp.required[0]].family;
+  }
+  function atpColor(d) { return famColors[atpFamily(d)] || "#888"; }
+  function currentLoco() { return LOCOS.find((l) => l.id === state.loco) || null; }
   function baseColor(iso) {
     const d = D.countries[iso];
     if (!d || d.rail === false) return "#b8bcc4";
     if (state.colorMode === "gauge") return S.gauge[d.gauge[0]].color;
     if (state.colorMode === "power") return S.power[d.power[0]].color;
     if (state.colorMode === "atp") return atpColor(d);
+    if (state.colorMode === "loco") { const l = currentLoco(); return l ? locoColors[locoFitForCountry(l, iso)] : "#8a93a3"; }
     return "#8a93a3";
   }
-  const famColors = { Indusi: "#e15759", ATB: "#76b7b2", TBL: "#9c755f", KVB: "#b07aa1", SCMT: "#59a14f", ASFA: "#f28e2b", EBICAB: "#edc948", ZUB: "#ff9da7", SHP: "#4e79a7", LS: "#86bcb6", EVM: "#d37295", AWS: "#79706e", CAWS: "#bab0ac", ALSN: "#a0cbe8", ETCS: "#2f6fed", none: "#c7c7c7", LZB: "#888" };
-  function atpFamily(d) {
-    const b = d.atp.required.find((a) => S.atp[a].cls === "B");
-    return b ? S.atp[b].family : S.atp[d.atp.required[0]].family;
-  }
-  function atpColor(d) { return famColors[atpFamily(d)] || "#888"; }
-
   function styleFor(f) {
     const iso = f.id, sel = selectedSet();
     const d = D.countries[iso];
@@ -1330,6 +1643,7 @@ window.RAIL_DATA = {
     else if (!state.manual && iso === state.end) Object.assign(st, { fillColor: "#d7433b", fillOpacity: 0.8, weight: 2.5, color: "#8e2a24" });
     else if (sel.has(iso)) Object.assign(st, { fillColor: "#3b82f6", fillOpacity: 0.75, weight: 2.5, color: "#1e4fa8" });
     else if (sel.size && state.colorMode === "none") st.fillOpacity = 0.3;
+    if (state.colorMode === "loco" && sel.has(iso)) Object.assign(st, { fillColor: baseColor(iso), fillOpacity: 0.75 });
     return st;
   }
   let geoLayer;
@@ -1353,18 +1667,22 @@ window.RAIL_DATA = {
   }).addTo(map);
   map.fitBounds([[34, -11], [71, 42]]);
 
-  // Legende / Einfärbung
   const legend = L.control({ position: "topright" });
   legend.onAdd = () => {
     const div = L.DomUtil.create("div", "legend");
     L.DomEvent.disableClickPropagation(div);
-    div.innerHTML = `<select id="colorMode"><option value="none">Einfärbung: keine</option><option value="gauge">Einfärbung: Spurweite</option><option value="power">Einfärbung: Hauptstromsystem</option><option value="atp">Einfärbung: Zugbeeinflussung</option></select><div id="legendItems"></div>`;
+    L.DomEvent.disableScrollPropagation(div);
+    const locoOpts = LOCOS.map((l) => `<option value="${l.id}">${esc(l.name)}</option>`).join("");
+    div.innerHTML = `<select id="colorMode"><option value="none">Einfärbung: keine</option><option value="gauge">Einfärbung: Spurweite</option><option value="power">Einfärbung: Hauptstromsystem</option><option value="atp">Einfärbung: Zugbeeinflussung</option><option value="loco">Einfärbung: Lokomotive</option></select>
+      <select id="locoSelect" hidden><option value="">Lok wählen…</option>${locoOpts}</select><div id="legendItems"></div>`;
     return div;
   };
   legend.addTo(map);
-  $("colorMode").addEventListener("change", (e) => { state.colorMode = e.target.value; renderLegend(); refreshStyles(); });
+  $("colorMode").addEventListener("change", (e) => { state.colorMode = e.target.value; renderLegend(); refreshStyles(); writeHash(); });
+  $("locoSelect").addEventListener("change", (e) => { state.loco = e.target.value || null; renderLegend(); refreshStyles(); writeHash(); });
   function renderLegend() {
     const el = $("legendItems");
+    $("locoSelect").hidden = state.colorMode !== "loco";
     let items = [];
     if (state.colorMode === "gauge") items = Object.values(S.gauge).map((g) => [g.color, g.label]);
     if (state.colorMode === "power") items = Object.values(S.power).map((p) => [p.color, p.label]);
@@ -1373,7 +1691,12 @@ window.RAIL_DATA = {
       for (const d of Object.values(D.countries)) if (d.rail !== false) used.set(atpFamily(d), atpColor(d));
       items = [...used].map(([f, c]) => [c, f === "none" ? "keine" : f]);
     }
+    if (state.colorMode === "loco") {
+      const l = currentLoco();
+      items = l ? [[locoColors[0], "zugelassen"], [locoColors[1], "technisch möglich, keine Zulassung"], [locoColors[2], "Spurweite, Strom oder Zugsicherung passt nicht"]] : [];
+    }
     el.innerHTML = items.map(([c, l]) => `<div class="item"><span class="sw" style="background:${c}"></span>${esc(l)}</div>`).join("");
+    if (state.colorMode === "loco" && currentLoco()) el.innerHTML += `<div class="hint" style="margin-top:6px">${esc(currentLoco().note)}</div>`;
   }
 
   // ---------- Interaktion ----------
@@ -1381,14 +1704,14 @@ window.RAIL_DATA = {
     const d = D.countries[iso];
     if (!d || d.rail === false) return;
     if (state.manual) {
-      if (state.transit.has(iso)) state.transit.delete(iso); else state.transit.add(iso);
+      if (state.transit.has(iso)) { state.transit.delete(iso); delete state.variants[iso]; } else state.transit.add(iso);
       renderPanel(); return;
     }
-    if (iso === state.start) { state.start = null; state.transit.clear(); state.routes = []; state.routeIdx = -1; }
-    else if (iso === state.end) { state.end = null; state.transit.clear(); state.routes = []; state.routeIdx = -1; }
+    if (iso === state.start) { state.start = null; state.transit.clear(); state.routes = []; state.routeIdx = -1; state.variants = {}; }
+    else if (iso === state.end) { state.end = null; state.transit.clear(); state.routes = []; state.routeIdx = -1; state.variants = {}; }
     else if (!state.start) state.start = iso;
     else if (!state.end) { state.end = iso; computeRoutes(); }
-    else if (state.transit.has(iso)) state.transit.delete(iso);
+    else if (state.transit.has(iso)) { state.transit.delete(iso); delete state.variants[iso]; }
     else state.transit.add(iso);
     renderPanel();
   }
@@ -1403,20 +1726,33 @@ window.RAIL_DATA = {
     state.transit = new Set(state.routes[i].slice(1, -1));
     if (!silent) renderPanel();
   }
-  $("btnReset").addEventListener("click", () => { state.start = state.end = null; state.transit.clear(); state.routes = []; state.routeIdx = -1; renderPanel(); });
+  function reset() { state.start = state.end = null; state.transit.clear(); state.routes = []; state.routeIdx = -1; state.variants = {}; renderPanel(); }
+  $("btnReset").addEventListener("click", reset);
   $("chkManual").addEventListener("change", (e) => {
     state.manual = e.target.checked;
-    if (state.manual) { const s = selectedSet(); state.transit = s; state.routes = []; state.routeIdx = -1; }
-    else { state.start = state.end = null; state.transit.clear(); }
+    if (state.manual) { state.transit = selectedSet(); state.routes = []; state.routeIdx = -1; }
+    else { state.start = state.end = null; state.transit.clear(); state.variants = {}; }
     renderPanel();
   });
   $("chkSpecial").addEventListener("change", (e) => { state.allowSpecial = e.target.checked; if (state.start && state.end && !state.manual) computeRoutes(); renderPanel(); });
+  $("countries").addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.matches("input[data-iso]")) { toggleVariant(t.dataset.iso, t.dataset.vid); renderPanel(); }
+  });
+  $("btnLink").addEventListener("click", () => {
+    const url = location.href, field = $("linkField"), btn = $("btnLink");
+    const done = () => { btn.textContent = "Link kopiert"; setTimeout(() => { btn.textContent = "Link kopieren"; }, 1500); };
+    const fallback = () => { field.hidden = false; field.value = url; field.select(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback); else fallback();
+  });
   $("stand").textContent = D.stand;
+  window.addEventListener("hashchange", () => { if (readHash()) { renderLegend(); renderPanel(); } });
 
+  readHash();
   renderLegend();
   renderPanel();
 
   // Für Tests
-  window.__railmap = { state, map, findRoutes, aggregate, selectedList, onCountryClick };
+  window.__railmap = { state, map, findRoutes, aggregate, selectedList, onCountryClick, toggleVariant, matchLocos, effectiveReq, buildHash, readHash, renderPanel };
 })();
 </script>

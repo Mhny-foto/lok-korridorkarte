@@ -14,14 +14,14 @@ const inlineCss = (css) => css.replace(/<\/style/gi, "<\\/style");
 const base = read("index.html");
 const leafletCss = inlineCss(read("vendor/leaflet/leaflet.css"));
 const leafletJs = inlineJs(read("vendor/leaflet/leaflet.js"));
-const data = `<script>${inlineJs(read("data/countries.js"))}</script>\n<script>${inlineJs(read("data/rail.js"))}</script>\n<script>${inlineJs(read("app.js"))}</script>`;
+const data = `<script>${inlineJs(read("data/countries.js"))}</script>\n<script>${inlineJs(read("data/rail.js"))}</script>\n<script>${inlineJs(read("data/locos.js"))}</script>\n<script>${inlineJs(read("app.js"))}</script>`;
 
 function assemble(leafletScriptTag) {
   let html = base;
   const rep = (from, to) => { if (!html.includes(from)) throw new Error("Marker fehlt: " + from); html = html.replace(from, to); };
   rep('<link rel="stylesheet" href="vendor/leaflet/leaflet.css">', `<style>${leafletCss}</style>`);
   rep('<script src="vendor/leaflet/leaflet.js"></script>', leafletScriptTag);
-  rep('<script src="data/countries.js"></script>\n<script src="data/rail.js"></script>\n<script src="app.js"></script>', data);
+  rep('<script src="data/countries.js"></script>\n<script src="data/rail.js"></script>\n<script src="data/locos.js"></script>\n<script src="app.js"></script>', data);
   if (/src="(vendor|data|app)/.test(html)) throw new Error("Nicht alle lokalen Referenzen ersetzt");
   return html;
 }

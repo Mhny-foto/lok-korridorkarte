@@ -60,6 +60,19 @@
   .country .name { font-weight: 600; }
   .country ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
   .country .sources a { font-size: 12px; color: var(--muted); margin-right: 8px; }
+  .variants { margin: 6px 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .variants label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+  .variants input { margin-top: 3px; flex: none; }
+  .variants label > span { min-width: 0; }
+  .variants b { font-weight: 600; }
+  .loco { border-left: 4px solid var(--line); padding: 4px 10px; margin-bottom: 6px; }
+  .loco.tier0 { border-left-color: var(--start); }
+  .loco.tier1 { border-left-color: #e8b13a; }
+  .loco.tier2 { border-left-color: var(--line); opacity: .75; }
+  .loco .name { font-weight: 600; }
+  .loco .tag { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 4px; }
+  .loco .miss { font-size: 13px; color: var(--muted); }
+  .linkfield { width: 100%; margin-top: 6px; font: inherit; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); }
   .legend { background: var(--panel); color: var(--text); padding: 8px 10px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 13px; max-width: 220px; }
   .legend select { font: inherit; width: 100%; margin-bottom: 6px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px; }
   .legend .item { display: flex; gap: 6px; align-items: center; margin: 2px 0; }
@@ -86,7 +99,9 @@
     </div>
     <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
       <button id="btnReset">Zurücksetzen</button>
+      <button id="btnLink">Link kopieren</button>
     </div>
+    <input id="linkField" class="linkfield" type="text" readonly hidden aria-label="Link zum aktuellen Korridor">
     <label class="toggle"><input type="checkbox" id="chkManual"> Nur manuell wählen (jeder Klick schaltet ein Land um, keine Routenvorschläge)</label>
     <label class="toggle"><input type="checkbox" id="chkSpecial"> Zugfähren, ruhende und nicht durchgehende Grenzübergänge im Routing zulassen</label>
 
@@ -99,7 +114,10 @@
     <div id="resultSection" hidden>
       <h2>Was die Lok können muss</h2>
       <div id="result"></div>
+      <h2>Passende Lokomotiven</h2>
+      <div id="locos"></div>
       <h2>Länder im Korridor</h2>
+      <p class="hint">Netzvarianten (z. B. Betuweroute, Hochgeschwindigkeitsnetz) lassen sich je Land zu- oder abwählen; die Auswertung oben rechnet damit.</p>
       <div id="countries"></div>
     </div>
   </aside>
@@ -111,6 +129,7 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="data/countries.js"></script>
 <script src="data/rail.js"></script>
+<script src="data/locos.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

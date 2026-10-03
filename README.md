@@ -9,16 +9,21 @@ Interaktive Karte, die zeigt, was eine Lokomotive technisch können muss, um von
 - Weitere Klicks fügen Transitländer hinzu oder entfernen sie. Klick auf Start oder Ziel hebt die Auswahl auf.
 - **Nur manuell wählen**: jeder Klick schaltet ein Land um, keine Routenvorschläge.
 - **Zugfähren, ruhende und nicht durchgehende Grenzübergänge zulassen**: z. B. Rostock–Trelleborg, Vainikkala (FI–RU) oder Dublin–Belfast.
-- **Einfärbung** (oben rechts): Karte nach Spurweite, Hauptstromsystem oder Zugbeeinflussungs-Familie einfärben.
+- **Einfärbung** (oben rechts): Karte nach Spurweite, Hauptstromsystem, Zugbeeinflussungs-Familie oder **Lokomotive** einfärben. Bei einer Lok zeigt die Karte, wo sie zugelassen ist (grün), wo sie technisch passen würde (gelb) und wo Spurweite, Strom oder Zugsicherung nicht passen (grau).
+- **Netzvarianten**: In der Länderliste lassen sich Sonderstrecken je Land zuschalten, z. B. Betuweroute oder HSL-Zuid (NL), Hochgeschwindigkeitsnetz (ES, IT, FR, BE), Kanaltunnel/HS1 (GB), ETCS-Strecken (DE, AT, HU, SE, PL). Das Hauptnetz lässt sich abwählen, wenn eine Variante aktiv ist („nur Betuweroute bis Rotterdam“).
+- **Link kopieren**: Der Zustand steht im URL-Hash, z. B. `#CH-DE-NL~v.NL.-main.betuwe~l.vectron-ms` (Route, Varianten je Land, Lok-Einfärbung; `m.` für manuelle Auswahl, `s` für Sonderübergänge, `c.power` für andere Einfärbungen).
 
-Das Ergebnis listet alle Spurweiten, Stromsysteme und Zugsicherungssysteme des Korridors, warnt vor Spurwechseln, nicht elektrifizierten Netzen und Sonderübergängen und zeigt je Land Hinweise und Quellen.
+Das Ergebnis listet alle Spurweiten, Stromsysteme und Zugsicherungssysteme des Korridors, warnt vor Spurwechseln, nicht elektrifizierten Netzen und Sonderübergängen, bewertet die Loks der Datenbank in drei Stufen (passt, Zulassung fehlt, technisch nicht passend) und zeigt je Land Hinweise und Quellen.
 
 ## Dateien
 
 | Datei | Inhalt |
 |---|---|
 | `index.html`, `app.js` | App (Leaflet-Karte, Routing über den Grenzgraphen, Auswertung) |
-| `data/rail.js` | Handgepflegte Fachdaten: Systeme, Länder, Grenzübergänge |
+| `data/rail.js` | Handgepflegte Fachdaten: Systeme, Länder mit Netzvarianten, Grenzübergänge |
+| `data/locos.js` | Lok-Datenbank: Stromsysteme, Zugsicherungs-Familien, typische Zulassungen |
+| `.github/workflows/ci.yml` | Prüft Datensatz, Build-Konsistenz und Browser-Test bei jedem Push |
+| `.github/workflows/pages.yml` | Veröffentlicht die Seite auf GitHub Pages (Push auf `main`) |
 | `data/countries.js` | Ländergrenzen (GeoJSON), generiert aus Natural Earth 50m via `world-atlas` |
 | `vendor/leaflet/` | Leaflet 1.9.4 (lokale Kopie, läuft offline) |
 | `dist/lokkarte.html` | Alles in einer Datei inklusive Leaflet, läuft offline |
@@ -45,7 +50,15 @@ Je Land in `data/rail.js`:
 - `etcs`: Stand des ETCS-Ausbaus (`flächendeckend`, `Korridore`, `einzelne Strecken`, `geplant`)
 - `notes`, `sources`
 
+- `variants` (optional): Sonderstrecken mit eigener `gauge`, `power`, `atp`, `label`, `note`; die ID erscheint im Link
+
 Grenzübergänge in `borders`: `gaugeChange` (Spurwechsel), `ferry` (Zugfähre), `suspended` (derzeit kein Verkehr), `noThrough` (kein Anschluss ans Hauptnetz des Nachbarn), `note`.
+
+Loks in `data/locos.js`: `gauge` (eine Spurweite), `power` (Stromsysteme), `diesel`, `atp` (Zugsicherungs-Familien wie `Indusi`, `ATB`, `ETCS`), `approvals` (Länder mit Zulassung der Baureihe), `note`, `sources`. Der Abgleich prüft Spurweite, Strom, Diesel, Zugsicherungs-Familien und Zulassungen gegen die effektiven Anforderungen des Korridors.
+
+## GitHub Pages
+
+Der Workflow `pages.yml` veröffentlicht bei jedem Push auf `main` die Seite (mit OpenStreetMap-Hintergrund). Einmalig in den Repository-Einstellungen unter *Pages* als Quelle **GitHub Actions** wählen. Die Seite erscheint dann unter `https://<benutzer>.github.io/<repo>/`. Die OSM-Kacheln stammen vom öffentlichen Tile-Server; für eine kleine, private Nutzung ist das im Rahmen der [OSM Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/), bei größerer Reichweite einen eigenen Tile-Anbieter eintragen (`app.js`, `L.tileLayer`).
 
 ## Quellen und Grenzen
 
