@@ -1,0 +1,32 @@
+{
+  "name": "lok-korridorkarte",
+  "version": "1.0.0",
+  "description": "Interaktive Karte: Spurweite, Stromsystem und Zugbeeinflussung für Lok-Korridore in Europa",
+  "scripts": {
+    "build:geo": "node scripts/build-geo.mjs",
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "build": "npm run build:geo && npm run build:standalone",
+    "check": "node scripts/check-data.mjs",
+    "test:browser": "node scripts/screenshot.mjs",
+    "test": "npm run check && npm run test:browser"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mhny-foto/Claude-Spielwiese.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/Mhny-foto/Claude-Spielwiese/issues"
+  },
+  "homepage": "https://github.com/Mhny-foto/Claude-Spielwiese#readme",
+  "devDependencies": {
+    "leaflet": "^1.9.4",
+    "playwright": "^1.63.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "private": true,
+  "type": "module"
+}
