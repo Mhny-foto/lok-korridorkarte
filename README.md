@@ -1,5 +1,7 @@
 # Lok-Korridorkarte Europa
 
+Live-Version: <https://mhny-foto.github.io/lok-korridorkarte/>
+
 Interaktive Karte, die zeigt, was eine Lokomotive technisch können muss, um von einem europäischen Land in ein anderes zu fahren: **Spurweite**, **Stromsystem(e)** und **Zugbeeinflussung**. Die Analyse erfolgt auf Länderebene (Hauptnetz je Land plus Hinweise zu Abweichungen), nicht streckengenau.
 
 ## Benutzung
@@ -58,7 +60,7 @@ Loks in `data/locos.js`: `gauge` (eine Spurweite), `power` (Stromsysteme), `dies
 
 ## GitHub Pages
 
-Der Workflow `pages.yml` veröffentlicht bei jedem Push auf `main` die Seite (mit OpenStreetMap-Hintergrund). Einmalig in den Repository-Einstellungen unter *Pages* als Quelle **GitHub Actions** wählen. Die Seite erscheint dann unter `https://<benutzer>.github.io/<repo>/`. Die OSM-Kacheln stammen vom öffentlichen Tile-Server; für eine kleine, private Nutzung ist das im Rahmen der [OSM Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/), bei größerer Reichweite einen eigenen Tile-Anbieter eintragen (`app.js`, `L.tileLayer`).
+Der Workflow `pages.yml` veröffentlicht bei jedem Push auf `main` die Seite (mit OpenStreetMap-Hintergrund). Einmalig in den Repository-Einstellungen unter *Pages* als Quelle **GitHub Actions** wählen. Die Seite erscheint dann unter `https://mhny-foto.github.io/lok-korridorkarte/`. Die OSM-Kacheln stammen vom öffentlichen Tile-Server; für eine kleine, private Nutzung ist das im Rahmen der [OSM Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/), bei größerer Reichweite einen eigenen Tile-Anbieter eintragen (`app.js`, `L.tileLayer`).
 
 ## Quellen und Grenzen
 
