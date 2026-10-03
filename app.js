@@ -431,7 +431,7 @@
       layer.on("mouseout", () => layer.setStyle(styleFor(f)));
     },
   }).addTo(map);
-  map.fitBounds([[34, -11], [71, 42]]);
+  map.fitBounds([[34, -11], [71, 42]], { animate: false });
 
   const legend = L.control({ position: "topright" });
   legend.onAdd = () => {

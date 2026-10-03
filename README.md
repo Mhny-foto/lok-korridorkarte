@@ -64,4 +64,11 @@ Der Workflow `pages.yml` veröffentlicht bei jedem Push auf `main` die Seite (mi
 
 Daten aus Vorwissen zusammengestellt und per Websuche gegengeprüft (Wikipedia, ERA/ERTMS-Deployment, Railway Gazette, IRJ, Infrastrukturbetreiber), Stand Oktober 2026; die Quellen stehen je Land im Datensatz. Nicht erfasst: GSM-R/FRMCS, Lichtraumprofil, Achslast, Zulassungen. Ausnahmen wie die Betuweroute (25 kV + ETCS in den Niederlanden) oder Hochgeschwindigkeitsnetze stehen als Hinweis, nicht als eigene Route. Für reale Fahrten gelten die Netzzugangsbedingungen der Infrastrukturbetreiber.
 
-Ländergrenzen: Natural Earth (public domain) über das npm-Paket `world-atlas`. Kartenkacheln: OpenStreetMap-Mitwirkende (ODbL).
+## Lizenz und Drittkomponenten
+
+Code und Fachdaten dieses Repositories stehen unter der [MIT-Lizenz](LICENSE), Copyright (c) 2026 Mhny-foto.
+
+- **Leaflet 1.9.4** (`vendor/leaflet/`): BSD-2-Clause, Copyright Volodymyr Agafonkin, siehe `vendor/leaflet/LICENSE`.
+- **Ländergrenzen** (`data/countries.js`): Natural Earth, gemeinfrei (public domain); erzeugt mit den Build-Werkzeugen `world-atlas` und `topojson-client` (ISC-Lizenz, nicht mitverteilt).
+- **Kartenkacheln**: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, Daten unter ODbL; Nutzung des öffentlichen Tile-Servers gemäß [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/).
+- **Fachtexte** in `data/rail.js` und `data/locos.js` sind eigene Formulierungen; die verlinkten Quellen dienen als Belege, es wurde kein Text übernommen. Baureihen- und Produktnamen (z. B. Vectron, TRAXX) sind Marken der jeweiligen Hersteller und werden nur beschreibend genannt.
