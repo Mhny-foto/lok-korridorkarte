@@ -19,6 +19,10 @@ const data = `<script>${inlineJs(read("data/countries.js"))}</script>\n<script>$
 function assemble(leafletScriptTag) {
   let html = base;
   const rep = (from, to) => { if (!html.includes(from)) throw new Error("Marker fehlt: " + from); html = html.replace(from, to); };
+  // Die CSP der Website verbietet Inline-Skripte; die Einzeldateien bestehen genau daraus.
+  const csp = html.match(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/);
+  if (!csp) throw new Error("CSP-Meta-Tag fehlt in index.html");
+  rep(csp[0], "");
   rep('<link rel="stylesheet" href="vendor/leaflet/leaflet.css">', `<style>${leafletCss}</style>`);
   rep('<script src="vendor/leaflet/leaflet.js"></script>', leafletScriptTag);
   rep('<script src="data/countries.js"></script>\n<script src="data/rail.js"></script>\n<script src="data/locos.js"></script>\n<script src="app.js"></script>', data);
